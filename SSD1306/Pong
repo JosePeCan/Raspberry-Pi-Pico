@@ -1,0 +1,66 @@
+import machine
+import ssd1306
+import time
+
+# 1. CONFIGURACIÓN DE PANTALLA Y JOYSTICK
+i2c = machine.I2C(0, scl=machine.Pin(9), sda=machine.Pin(8))
+oled = ssd1306.SSD1306_I2C(128, 64, i2c)
+
+joystick = machine.ADC(machine.Pin(26))
+
+# 2. VARIABLES DE LA PALA (Ahora con posición fija inicial y velocidad)
+PADDLE_W = 4
+PADDLE_H = 16
+paddle_y = 24  # Posición inicial (centro)
+PADDLE_SPEED = 3 # Píxeles que se moverá por fotograma (Ajusta esto para ir más rápido/lento)
+
+# Centro teórico del joystick de 16 bits
+JOY_CENTER = 32768
+ZONA_MUERTA = 5000  # Margen para ignorar pequeñas variaciones en el centro
+
+# 3. VARIABLES DE LA PELOTA
+ball_x = 64
+ball_y = 32
+ball_dx = 2
+ball_dy = 2
+BALL_SIZE = 4
+
+while True:
+    # --- CONTROL DE LA PALA POR VELOCIDAD ---
+    val_joy = joystick.read_u16()
+    
+    # ¿El joystick se mueve hacia ABAJO? (Valor alto)
+    if val_joy > (JOY_CENTER + ZONA_MUERTA):
+        paddle_y += PADDLE_SPEED
+        
+    # ¿El joystick se mueve hacia ARRIBA? (Valor bajo)
+    elif val_joy < (JOY_CENTER - ZONA_MUERTA):
+        paddle_y -= PADDLE_SPEED
+        
+    # Si está en el centro, no entra en ningún 'if' y 'paddle_y' NO cambia (se queda quieta).
+
+    # --- LÍMITES DE LA PANTALLA PARA LA PALA ---
+    # Evitamos que la pala se salga por arriba o por abajo
+    if paddle_y < 0:
+        paddle_y = 0
+    elif paddle_y > (64 - PADDLE_H):
+        paddle_y = 64 - PADDLE_H
+    
+    # --- MOVIMIENTO DE LA BOLA (Sigue fantasma) ---
+    ball_x += ball_dx
+    ball_y += ball_dy
+    
+    if ball_y <= 0 or ball_y >= (64 - BALL_SIZE):
+        ball_dy = -ball_dy
+    if ball_x >= (128 - BALL_SIZE):
+        ball_dx = -ball_dx
+    if ball_x <= 0:
+        ball_dx = -ball_dx
+
+    # --- DIBUJAR ---
+    oled.fill(0)
+    oled.fill_rect(0, paddle_y, PADDLE_W, PADDLE_H, 1) # Pala
+    oled.fill_rect(ball_x, ball_y, BALL_SIZE, BALL_SIZE, 1) # Bola
+    oled.show()
+    
+    time.sleep_ms(10)
