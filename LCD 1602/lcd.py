@@ -38,6 +38,12 @@ class LCD:
     def putstr(self, s):
         for ch in s:
             self._send(ord(ch), 1)
+            
+    def custom_char(self, loc, data):
+        self.cmd(0x40 | ((loc & 7) << 3))
+        for fila in data:
+            self._send(fila, 1)
+        self.cmd(0x80)
 
     def backlight(self, on=True):
         self.bl = 0x08 if on else 0x00
